@@ -90,7 +90,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm run build
-      - run: npm run test:unit
+      - run: node --test --test-reporter=./scripts/strict-unit-reporter.mjs scripts/*.test.mjs
 
   browser:
     name: Browser (${{ matrix.browser }} ${{ matrix.shard }}/${{ matrix.shards }})
@@ -235,12 +235,12 @@ jobs:
             # apt's locks held, so every retry fails at once on the lock. Stop
             # exactly the processes that hold those locks, then let dpkg finish
             # whatever the stopped attempt left half done.
-            holders=$(sudo lslocks -n -o PID,PATH 2>/dev/null \
+            mapfile -t holders < <(sudo lslocks -n -o PID,PATH 2>/dev/null \
               | awk '$2 ~ /^\/var\/(lib\/dpkg|lib\/apt|cache\/apt)\/|\/apt-archives\// { print $1 }' | sort -u)
-            if [ -n "$holders" ]; then
-              sudo kill $holders 2>/dev/null || true
+            if [ "${#holders[@]}" -gt 0 ]; then
+              sudo kill "${holders[@]}" 2>/dev/null || true
               sleep 5
-              sudo kill -9 $holders 2>/dev/null || true
+              sudo kill -9 "${holders[@]}" 2>/dev/null || true
             fi
             sudo dpkg --configure -a || true
             sudo apt-get update || true

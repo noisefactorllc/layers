@@ -127,3 +127,33 @@ test('UndoManager skips pushing identical snapshots to prevent no-op history blo
     assert.equal(redone.layers[0].opacity, 75)
     assert.equal(undo.canRedo(), false)
 })
+
+test('UndoManager discards the oldest states at the history limit', () => {
+    const undo = new UndoManager(3)
+    const states = [10, 20, 30, 40].map(opacity => ({
+        canvasWidth: 8, canvasHeight: 8,
+        layers: [createLayer({ id: 'limit-layer', sourceType: 'effect', opacity })],
+    }))
+    for (const state of states) assert.equal(undo.pushState(state), true)
+    assert.equal(undo.current, states[3])
+    assert.equal(undo.undo(), states[2])
+    assert.equal(undo.undo(), states[1])
+    assert.equal(undo.undo(), null)
+    assert.equal(undo.redo(), states[2])
+})
+
+test('UndoManager retains an oversized current document without an undo step', () => {
+    const undo = new UndoManager(50, 1024)
+    const initial = { canvasWidth: 8, canvasHeight: 8, layers: [createLayer({ id: 'small', sourceType: 'effect' })] }
+    const large = { canvasWidth: 64, canvasHeight: 64, layers: [createLayer({ id: 'large', sourceType: 'effect' })], mediaCanvases: new Map([['image', new Uint8Array(4096)]]) }
+    undo.pushState(initial)
+    undo.pushState(large)
+    assert.equal(undo.current, large)
+    assert.ok(undo.retainedBytes >= 4096)
+    assert.equal(undo.canUndo(), false)
+    assert.equal(undo.undo(), null)
+    assert.equal(undo.canRedo(), false)
+    undo.clear()
+    assert.equal(undo.current, null)
+    assert.equal(undo.retainedBytes, 0)
+})
