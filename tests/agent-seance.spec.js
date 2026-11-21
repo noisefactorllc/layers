@@ -157,12 +157,16 @@ test('connect agent walks the person through going online, copying the prompt an
 
         // The agent joins with the link that the prompt's last line names.
         const link = /join '([^']+)'$/.exec(prompt.trim().split('\n').at(-1))[1]
-        const joined = await joinAgent(baseURL, new URL(link).searchParams.get('seance'))
-        agent = joined.agent
-        expect(joined.describe.app).toBe('layers')
+        agent = await joinAgentSession({ server: seance.url, code: new URL(link).searchParams.get('seance'), origin: baseURL })
+        // Observe the transient toast while describe collects the tab's reply.
+        const [, answers] = await Promise.all([
+            expect(page.locator('#toast-container .toast-message', { hasText: 'Agent connected' })).toBeVisible(),
+            agent.describe(),
+        ])
+        expect(answers).toHaveLength(1)
+        expect(answers[0].app).toBe('layers')
         await expect.poll(states, { timeout: 30000 }).toEqual(['done', 'done', 'done'])
         await expect(dialog).toBeHidden({ timeout: 10000 })
-        await expect(page.locator('#toast-container .toast-message', { hasText: 'Agent connected' })).toBeVisible()
 
         // Opened again while online, the dialog starts at the prompt and
         // waits for the next agent.
