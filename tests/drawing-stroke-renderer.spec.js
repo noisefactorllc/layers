@@ -3,7 +3,7 @@ import { test, expect } from './fixtures.js'
 test.describe('Stroke renderer', () => {
     test('rasterizes a path stroke to canvas', async ({ page }) => {
         await page.goto('/', { waitUntil: 'networkidle' })
-        await page.waitForSelector('#loading-screen', { state: 'hidden', timeout: 10000 })
+        await page.waitForFunction(() => typeof window._drawingTestExports?.StrokeRenderer === 'function', null, { timeout: 10000 })
 
         const hasPixels = await page.evaluate(() => {
             const { StrokeRenderer } = window._drawingTestExports
@@ -26,7 +26,7 @@ test.describe('Stroke renderer', () => {
 
     test('rasterizes a filled rect stroke', async ({ page }) => {
         await page.goto('/', { waitUntil: 'networkidle' })
-        await page.waitForSelector('#loading-screen', { state: 'hidden', timeout: 10000 })
+        await page.waitForFunction(() => typeof window._drawingTestExports?.StrokeRenderer === 'function', null, { timeout: 10000 })
 
         const pixel = await page.evaluate(() => {
             const { StrokeRenderer, createShapeStroke } = window._drawingTestExports
@@ -50,7 +50,7 @@ test.describe('Stroke renderer', () => {
 
     test('returns empty canvas for no strokes', async ({ page }) => {
         await page.goto('/', { waitUntil: 'networkidle' })
-        await page.waitForSelector('#loading-screen', { state: 'hidden', timeout: 10000 })
+        await page.waitForFunction(() => typeof window._drawingTestExports?.StrokeRenderer === 'function', null, { timeout: 10000 })
 
         const isEmpty = await page.evaluate(() => {
             const { StrokeRenderer } = window._drawingTestExports
