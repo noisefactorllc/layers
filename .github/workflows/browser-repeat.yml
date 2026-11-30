@@ -217,6 +217,7 @@ jobs:
                       src: !!video.currentSrc, err: video.error?.code ?? null, boot: app._initialized === true, layers: app._layers.length, holds: holds() })
                   const afterImport = state()
                   video.pause()
+                  video.loop = false
                   const events = []
                   for (const type of ['seeking', 'seeked', 'pause', 'play', 'playing', 'waiting', 'stalled', 'suspend', 'emptied', 'timeupdate']) {
                       video.addEventListener(type, () => events.push(`${type}@${video.currentTime.toFixed(3)}`))
