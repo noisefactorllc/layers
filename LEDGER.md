@@ -3,7 +3,7 @@
 <!-- ai-contract-checkpoint:start -->
 ## AI contract checkpoint
 
-Last good source revision: `416bf1c46037e46bbd636fc951ebbd1b2fcbeff2`.
+Last good source revision: `f2f87bb22ec6bba4f0a7183d264577a77e511cc9`.
 
 The tracked AI contracts were independently audited against that source revision.
 
@@ -16,7 +16,7 @@ The tracked AI contracts were independently audited against that source revision
   "repository": "noisefactorllc/layers",
   "branch": "main",
   "last_good": {
-    "revision": "416bf1c46037e46bbd636fc951ebbd1b2fcbeff2",
+    "revision": "f2f87bb22ec6bba4f0a7183d264577a77e511cc9",
     "contracts": [
       {
         "path": "public/llms-full.txt",
@@ -27,7 +27,7 @@ The tracked AI contracts were independently audited against that source revision
         "sha": "7c425b407c18483960d1bc5bc9bfbcbb00634f80"
       }
     ],
-    "verified_at": "2026-12-01T01:28:04.615Z"
+    "verified_at": "2026-12-07T19:50:07.987Z"
   }
 }
 ```
