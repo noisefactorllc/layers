@@ -13,7 +13,7 @@ https://layers.noisefactor.io/llms-full.txt
 Layers is an island. Its document is a stack of layers, not program text, and
 it shares nothing with other apps. A Layers session joins only Layers, and
 programs and images do not move between Layers and Noisedeck, Polymorphic,
-Visualize, HD4, Foundry or Shade.
+Visualize, HD4 or Foundry.
 
 For the roles and control paths of the other Noise Factor products,
 including Timeline's project-folder CLI and Layers' separate document, start
@@ -31,20 +31,20 @@ person already has open: their composition and their canvas.
    **Take Online**, then send the link or the six-character code.)
 2. Get the agent tool. It needs Node 22.4 or later and nothing else:
    `curl -fsSLO https://noisedeck.app/agent/seance-agent.mjs`
-3. Join: `node seance-agent.mjs join <link-or-code>`. It prints the session
-   name (`layers`), its `dialect` (`layers`), its `rev` and the open app tabs.
+3. Join: `node seance-agent.mjs join "LINK_OR_CODE"`. It prints the session
+   name (`result.name`, usually `layers`), its `dialect` (`layers`), its `rev` and the open app tabs.
    A background process keeps the session joined between commands.
 
 | Command | What it does |
 |---|---|
-| `node seance-agent.mjs commands` | Lists Layers' commands and their arguments. `[not available remotely]` marks the commands that a session cannot run. |
+| `node seance-agent.mjs commands [NAME] [--json]` | Lists Layers' commands and their arguments. `[not available remotely]` marks the commands that a session cannot run. |
 | `node seance-agent.mjs call <command> [JSON]` | Runs one command in the person's tab and prints its envelope, for example `call addLayer '{"kind":"effect","effectId":"synth/gradient"}'`. |
 | `node seance-agent.mjs look [--size N] [--format png\|jpg] [--out FILE]` | Saves an image of the person's canvas (`getThumbnail`). Its path is `result.envelope.result.image.path`; open the file with your image tool. |
-| `node seance-agent.mjs status` | Lists the joined sessions. For a Layers session, `rev` counts the changes to its document. |
+| `node seance-agent.mjs status` | Read `result.sessions[]` for each session's `name`, `tabs` and Layers document `rev`. |
 | `node seance-agent.mjs wait [--since REV] [--timeout S]` | Waits until the person changes the composition. With `--since`, a change after that `rev` from `status` returns at once. |
 | `node seance-agent.mjs image-put <file>` | Adds a PNG, JPEG, GIF or WebP file to the session. `result.ref` is its `image:<id>`. |
 | `node seance-agent.mjs image-get <id> [--out FILE]` | Saves an image that the session holds to a file. |
-| `node seance-agent.mjs leave` / `stop` | Leaves the session / stops the background process. |
+| `node seance-agent.mjs leave [NAME]` / `stop` | `leave` leaves one session. `stop` leaves every session and ends the background process. |
 
 Every command prints JSON, except `commands`, which prints text (`--json`
 gives JSON). The exit code is 0 for success, 1 when Layers
@@ -58,7 +58,7 @@ text: `program` answers `NO_DOCUMENT`, and `set` and `validate` answer
 `NOT_FOUND_COMMAND`. `transfer` to or from a Layers session answers `ISLAND`.
 
 To follow the person: read `rev` from `status`, do your work, then run
-`wait --since <rev>`. It returns when the person changes the composition.
+`wait --since <rev>`. Check `result.changed`. It is false if the wait expires.
 Your own commands do not count as the person's changes. If the person uses
 the app while one of your commands runs, `wait` counts that command's change as
 theirs too. Read the composition again before each edit.
@@ -115,12 +115,16 @@ How it works, so you can explain it to the person:
 
 Agent tool errors (exit code 2, `error.code`):
 
-- `NO_SESSION`: no session is joined, or more than one and none was named.
+- `NO_SESSION`: run `status`. Join if needed. With several sessions, use the
+  exact name after the command, e.g. `call NAME getState`. For one specific
+  owner tab, use `commands NAME --tab TAB --json` with its `tabs[].tab` from
+  `status`, then pass the same `--tab TAB` to `call` and `look`.
 - `UNKNOWN_SESSION`, `SESSION_LOCKED`, `REFUSED`: the session code is wrong or
   expired, the session is locked, or the session refused the join.
 - `NO_APP_TAB`: the tab that took the session online did not answer. Ask the
   person to keep it open, or to go online again and send the new code.
-- `TIMEOUT`: the tab did not answer in time. Check `status`, then try again.
+- `TIMEOUT`: the tab did not answer in time. Check `status` and read the
+  affected state with `call getState` before retrying. An edit may have landed.
 - `READONLY`: the session lets this agent only watch: `wait` and `status`
   work, and every app command, `commands` and `look` included, is refused.
   Ask the person to allow guests to edit.
@@ -136,7 +140,8 @@ Agent tool errors (exit code 2, `error.code`):
 - `INVALID_IMAGE`, `BAD_RESPONSE`: an image id is malformed, or the app sent
   an answer that the tool could not read.
 - `DAEMON_FAILED`, `INTERNAL_ERROR`: the tool's background process did not
-  start, or the tool failed. If it happens again, run `stop` and join again.
+  start, or the tool failed. Check `status` before restarting the tool.
+  `stop` disconnects every joined session.
 - A file that the tool cannot read gives the system's code, such as `ENOENT`.
 
 ## Control Layers in a browser you drive
